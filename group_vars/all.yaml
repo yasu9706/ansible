@@ -2,3 +2,7 @@
 ansible_base_dir: /home/yasu/ansible
 fetch_dest: "{{ ansible_base_dir }}/fetch_dest"
 role_dir: "{{ ansible_base_dir }}/roles"
+material_dir: "{{ ansible_base_dir }}/materials"
+
+# roles/security_updates/defaults/main.yaml
+security_updates_package_list_dir: "{{ fetch_dest }}/security_updates"

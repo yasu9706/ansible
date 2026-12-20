@@ -1,0 +1,40 @@
+---
+# 入口: include_role の tasks_from: deploy（collect/main の先頭からも読み込まれる）
+- name: "[deploy] 前提条件を確認"
+  block:
+    - name: "[deploy] 必要なファクトを取得"
+      ansible.builtin.setup:
+        gather_subset:
+          - min
+      when: >-
+        ansible_facts['os_family'] is not defined
+        or ansible_facts['pkg_mgr'] is not defined
+
+    - name: "[deploy] 対応しているOSファミリとパッケージマネージャーか確認"
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['os_family'] in __security_updates_supported
+          - ansible_facts['pkg_mgr'] == __security_updates_supported[ansible_facts['os_family']]
+        fail_msg: >-
+          未対応の環境です
+          （os_family={{ ansible_facts['os_family'] }},
+          pkg_mgr={{ ansible_facts['pkg_mgr'] | default('unknown') }}）
+        quiet: true
+
+- name: "[deploy] スクリプトの配置ディレクトリを作成"
+  ansible.builtin.file:
+    path: "{{ security_updates_script_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: "[deploy] OSファミリに合ったスクリプトを共通の名前で配置"
+  ansible.builtin.copy:
+    src: "{{ __security_updates_script_src[ansible_facts['os_family']] }}"
+    dest: "{{ __security_updates_script_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+  become: true

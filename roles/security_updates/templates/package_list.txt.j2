@@ -1,0 +1,8 @@
+# host: {{ inventory_hostname }}
+# distribution: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+# package_manager: {{ ansible_facts['pkg_mgr'] }}
+# collected_at: {{ security_updates_collected_at }}
+# format: {{ __security_updates_spec_format[ansible_facts['os_family']] }}
+{% for spec in security_updates_package_specs %}
+{{ spec }}
+{% endfor %}

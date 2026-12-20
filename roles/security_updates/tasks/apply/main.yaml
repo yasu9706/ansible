@@ -1,0 +1,44 @@
+---
+# 入口: include_role の tasks_from: apply/main
+- name: "[apply] 前提条件を確認"
+  block:
+    - name: "[apply] パッケージ一覧の状態を取得"
+      ansible.builtin.stat:
+        path: "{{ security_updates_package_list_file }}"
+      register: security_updates_package_list_stat
+      delegate_to: localhost
+      become: false
+
+    - name: "[apply] パッケージ一覧があるか確認"
+      ansible.builtin.assert:
+        that:
+          - security_updates_package_list_stat.stat.exists
+        fail_msg: >-
+          {{ security_updates_package_list_file }} がありません。
+          先に collect（tasks_from: collect/main）の playbook を実行するか、
+          security_updates_package_list_file で一覧を指定してください。
+        quiet: true
+
+# 空行と # で始まる行は無視する（承認時に行をコメントアウトして除外できる）
+- name: "[apply] パッケージ一覧を読み込む"
+  ansible.builtin.set_fact:
+    security_updates_apply_packages: >-
+      {{ lookup('ansible.builtin.file', security_updates_package_list_file).splitlines()
+         | map('trim') | select | reject('match', '#') | list }}
+
+- name: "[apply] 更新対象がないことを通知"
+  ansible.builtin.debug:
+    msg: "{{ security_updates_package_list_file }} に更新対象はありません。"
+  when: security_updates_apply_packages | length == 0
+
+- name: "[apply] Debian系のパッケージを更新"
+  ansible.builtin.include_tasks: apply/debian.yaml
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - security_updates_apply_packages | length > 0
+
+- name: "[apply] RedHat系のパッケージを更新"
+  ansible.builtin.include_tasks: apply/redhat.yaml
+  when:
+    - ansible_facts['os_family'] == 'RedHat'
+    - security_updates_apply_packages | length > 0

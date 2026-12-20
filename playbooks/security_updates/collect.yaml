@@ -1,0 +1,11 @@
+---
+# セキュリティ更新の対象を収集する（事前に security_updates_deploy.yaml を実行しておく）
+#   ansible-playbook security_updates_collect.yaml -l production
+- name: セキュリティ更新の対象を収集
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: セキュリティ更新の対象を収集
+      ansible.builtin.include_role:
+        name: security_updates
+        tasks_from: collect/main

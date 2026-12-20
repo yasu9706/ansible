@@ -1,0 +1,42 @@
+---
+# 入口（tasks_from）ごとの引数仕様
+argument_specs:
+  deploy:
+    short_description: 一覧生成スクリプトを対象ホストに配置する
+    options:
+      security_updates_script_dir:
+        type: path
+        default: /usr/local/libexec/security_updates
+        description: 一覧生成スクリプトの配置先（対象ホスト）。
+
+  collect/main:
+    short_description: セキュリティ更新が必要なパッケージとバージョンの一覧を作成し、制御ノードに保存する
+    options:
+      security_updates_script_dir:
+        type: path
+        default: /usr/local/libexec/security_updates
+        description: 一覧生成スクリプトの配置先（対象ホスト）。
+      security_updates_package_list_dir:
+        type: path
+        description:
+          - パッケージ一覧の保存先（制御ノード）。
+          - 既定値は playbook のディレクトリの package_lists/security_updates。
+      security_updates_package_list_file:
+        type: path
+        description:
+          - 保存するパッケージ一覧（制御ノード）。ホストごとに別のファイルになるようにする。
+          - 既定値は security_updates_package_list_dir の <inventory_hostname>.txt。
+
+  apply/main:
+    short_description: パッケージ一覧に記載されたパッケージを更新する
+    options:
+      security_updates_package_list_dir:
+        type: path
+        description:
+          - パッケージ一覧の保存先（制御ノード）。
+          - 既定値は playbook のディレクトリの package_lists/security_updates。
+      security_updates_package_list_file:
+        type: path
+        description:
+          - 適用するパッケージ一覧（制御ノード）。
+          - 既定値は security_updates_package_list_dir の <inventory_hostname>.txt。

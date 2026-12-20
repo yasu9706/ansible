@@ -1,0 +1,11 @@
+---
+# 一覧生成スクリプトを配布する
+#   ansible-playbook security_updates_deploy.yaml -l production
+- name: 一覧生成スクリプトを配布
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: 一覧生成スクリプトを配布
+      ansible.builtin.include_role:
+        name: security_updates
+        tasks_from: deploy

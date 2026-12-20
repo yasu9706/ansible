@@ -1,0 +1,11 @@
+---
+# 収集したパッケージ一覧を適用する
+#   ansible-playbook security_updates_apply.yaml -l staging
+- name: セキュリティ更新を適用
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: セキュリティ更新を適用
+      ansible.builtin.include_role:
+        name: security_updates
+        tasks_from: apply/main

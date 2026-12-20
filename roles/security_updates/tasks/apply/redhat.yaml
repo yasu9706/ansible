@@ -1,0 +1,12 @@
+---
+# メタデータは明示的には更新しない。collect 時点のメタデータのまま更新する
+# （ただし dnf は期限切れのメタデータを自動で取り直すことがある。README の既知の制約を参照）
+# update_only: インストール済みのパッケージだけを更新する
+# security: セキュリティ更新として公開されたバージョンだけを対象にする
+- name: "[apply] 一覧のパッケージをセキュリティ更新版に更新"
+  ansible.builtin.dnf:
+    name: "{{ security_updates_apply_packages }}"
+    state: latest
+    update_only: true
+    security: true
+  become: true
