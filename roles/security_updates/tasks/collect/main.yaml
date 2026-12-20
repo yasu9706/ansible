@@ -1,0 +1,36 @@
+---
+# 入口: include_role の tasks_from: collect/main
+# 一覧生成スクリプトがないと実行できないため、先に前提条件の確認と配布を行う
+- name: "[collect] 一覧生成スクリプトを配布"
+  ansible.builtin.include_tasks: deploy.yaml
+
+- name: "[collect] Debian系のセキュリティ更新対象を取得"
+  ansible.builtin.include_tasks: collect/debian.yaml
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: "[collect] RedHat系のセキュリティ更新対象を取得"
+  ansible.builtin.include_tasks: collect/redhat.yaml
+  when: ansible_facts['os_family'] == 'RedHat'
+
+# collected_at は制御ノードの時刻（ISO 8601、タイムゾーン付き）。
+# now() はタイムゾーンを持たない時刻を返すため、制御ノードの date コマンドで取得する
+- name: "[collect] 取得結果と収集時刻を変数に格納"
+  ansible.builtin.set_fact:
+    security_updates_package_specs: "{{ security_updates_raw.stdout_lines | map('trim') | select | list }}"
+    security_updates_collected_at: "{{ lookup('ansible.builtin.pipe', 'date --iso-8601=seconds') }}"
+
+- name: "[collect] 制御ノードに一覧の保存先を作成"
+  ansible.builtin.file:
+    path: "{{ security_updates_package_list_file | dirname }}"
+    state: directory
+    mode: "0755"
+  delegate_to: localhost
+  become: false
+
+- name: "[collect] パッケージ一覧を制御ノードに保存"
+  ansible.builtin.template:
+    src: package_list.txt.j2
+    dest: "{{ security_updates_package_list_file }}"
+    mode: "0644"
+  delegate_to: localhost
+  become: false

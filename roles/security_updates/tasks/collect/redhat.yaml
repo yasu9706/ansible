@@ -1,0 +1,18 @@
+---
+- name: "[collect] リポジトリのメタデータを更新"
+  ansible.builtin.dnf:
+    update_cache: true
+  changed_when: false
+  become: true
+
+# root で実行し、直前に更新したシステムのキャッシュを使わせる
+# （一般ユーザーで実行すると、ユーザーごとのキャッシュにメタデータを取り直す）
+- name: "[collect] 一覧生成スクリプトを実行"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_facts['python']['executable'] }}"
+      - "{{ __security_updates_script_path }}"
+  register: security_updates_raw
+  changed_when: false
+  check_mode: false
+  become: true

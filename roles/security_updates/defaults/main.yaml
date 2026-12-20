@@ -1,0 +1,12 @@
+---
+# ---- deploy / collect ----
+# 一覧生成スクリプトの配置先（対象ホスト）
+security_updates_script_dir: /usr/local/libexec/security_updates
+
+# ---- collect / apply ----
+# パッケージ一覧の保存先（制御ノード）。ホストごとに <inventory_hostname>.txt を置く
+security_updates_package_list_dir: "{{ playbook_dir }}/package_lists/security_updates"
+
+# ---- apply ----
+# 適用するパッケージ一覧（制御ノード）。全ホストで同じ一覧を使う場合はファイルを直接指定する
+security_updates_package_list_file: "{{ security_updates_package_list_dir }}/{{ inventory_hostname }}.txt"

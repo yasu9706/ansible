@@ -1,0 +1,16 @@
+---
+- name: "[collect] パッケージリストを更新"
+  ansible.builtin.apt:
+    update_cache: true
+  changed_when: false
+  become: true
+
+# 読み取りと印付けだけなので root 権限は不要
+- name: "[collect] 一覧生成スクリプトを実行"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_facts['python']['executable'] }}"
+      - "{{ __security_updates_script_path }}"
+  register: security_updates_raw
+  changed_when: false
+  check_mode: false

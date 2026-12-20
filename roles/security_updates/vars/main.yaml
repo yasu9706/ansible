@@ -1,0 +1,22 @@
+---
+# ロール内部の定数。利用者による上書きは想定しない。
+
+# 対応する OS ファミリと、そのファミリで必須のパッケージマネージャー
+# （Fedora 41 以降の dnf5 や、yum の環境は対象外）
+__security_updates_supported:
+  Debian: apt
+  RedHat: dnf
+
+# OS ファミリごとの一覧生成スクリプト（files/ 配下）
+__security_updates_script_src:
+  Debian: list_security_apt.py
+  RedHat: list_security_dnf.py
+
+# パッケージ一覧の各行の書式（一覧の先頭のコメントに記載する）
+__security_updates_spec_format:
+  Debian: "name[:arch]=version"
+  RedHat: "name-[epoch:]version-release.arch"
+
+# 対象ホストに配置するときの共通の名前
+__security_updates_script_name: list-security-updates
+__security_updates_script_path: "{{ security_updates_script_dir }}/{{ __security_updates_script_name }}"

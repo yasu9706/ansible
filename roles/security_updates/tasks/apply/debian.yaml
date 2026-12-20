@@ -1,0 +1,9 @@
+---
+# パッケージリストは更新しない。collect 時点のパッケージ情報のまま更新する
+# only_upgrade: インストールされていないパッケージは新規に入れない
+- name: "[apply] 一覧のパッケージを候補バージョンに更新"
+  ansible.builtin.apt:
+    name: "{{ security_updates_apply_packages }}"
+    state: latest
+    only_upgrade: true
+  become: true
