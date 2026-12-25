@@ -1,0 +1,13 @@
+---
+- name: Web 管理画面が応答することを確認する
+  ansible.builtin.uri:
+    url: "{{ radicale_verify_url }}"
+    validate_certs: false
+    status_code: 200
+  register: radicale_verify_result
+  until: radicale_verify_result.status == 200
+  retries: 5
+  delay: 2
+  when:
+    - radicale_verify | bool
+    - not ansible_check_mode

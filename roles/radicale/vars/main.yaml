@@ -1,0 +1,45 @@
+---
+# 上書きを想定しない変数
+
+__radicale_packages:
+  - radicale
+  - python3-bcrypt       # htpasswd の bcrypt 照合（Radicale 本体が使う）
+  - python3-passlib      # community.general.htpasswd モジュールが使う
+  - python3-cryptography # community.crypto の鍵・証明書モジュールが使う
+
+__radicale_user: radicale
+__radicale_group: radicale
+__radicale_service_name: radicale
+__radicale_config_path: /etc/radicale/config
+__radicale_htpasswd_path: /etc/radicale/users
+
+__radicale_supported_distribution: Debian
+__radicale_supported_major_versions:
+  - "13"
+
+__radicale_config_base:
+  server:
+    hosts: "{{ radicale_listen_hosts | join(', ') }}"
+    ssl: "{{ 'False' if radicale_tls_mode == 'none' else 'True' }}"
+    certificate: "{{ radicale_tls_cert_path }}"
+    key: "{{ radicale_tls_key_path }}"
+  auth:
+    type: htpasswd
+    htpasswd_filename: "{{ __radicale_htpasswd_path }}"
+    htpasswd_encryption: bcrypt
+    delay: "{{ radicale_auth_delay }}"
+  rights:
+    type: "{{ radicale_rights_type }}"
+  storage:
+    filesystem_folder: "{{ radicale_storage_folder }}"
+  web:
+    type: "{{ radicale_web_type }}"
+  logging:
+    level: "{{ radicale_log_level }}"
+
+__radicale_config: "{{ __radicale_config_base | combine(radicale_config_extra, recursive=True) }}"
+
+# このホストのパスワードファイルを置くディレクトリ（絶対パス）
+__radicale_encrypted_users_path: >-
+  {{ ((radicale_encrypted_users_dir | expanduser) if (radicale_encrypted_users_dir | expanduser) is abs
+      else (playbook_dir ~ '/' ~ radicale_encrypted_users_dir)) ~ '/' ~ inventory_hostname }}

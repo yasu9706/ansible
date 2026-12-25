@@ -1,0 +1,29 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: 正しいパスワードで PROPFIND が 207 を返す
+      ansible.builtin.uri:
+        url: https://127.0.0.1:5232/molecule/
+        method: PROPFIND
+        headers:
+          Depth: "0"
+        url_username: molecule
+        url_password: molecule-test-password
+        force_basic_auth: true
+        validate_certs: false
+        status_code: 207
+
+    - name: 誤ったパスワードでは 401 を返す
+      ansible.builtin.uri:
+        url: https://127.0.0.1:5232/molecule/
+        method: PROPFIND
+        headers:
+          Depth: "0"
+        url_username: molecule
+        url_password: wrong-password
+        force_basic_auth: true
+        validate_certs: false
+        status_code: 401

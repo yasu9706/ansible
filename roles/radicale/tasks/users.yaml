@@ -1,0 +1,56 @@
+---
+# ユーザーとパスワードは assert.yaml でパスワードファイルから読み込んでいる。
+# Radicale は htpasswd_cache = False の場合、ログインのたびにこのファイルを読むので、
+# ユーザーを変えてもサービスの再起動は不要。
+- name: パスワードファイルのユーザーを htpasswd に登録する
+  community.general.htpasswd:
+    path: "{{ __radicale_htpasswd_path }}"
+    name: "{{ item.name }}"
+    password: "{{ item.password }}"
+    hash_scheme: bcrypt
+    state: present
+    owner: root
+    group: "{{ __radicale_group }}"
+    mode: "0640"
+  loop: "{{ __radicale_loaded_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+- name: 削除を指定したユーザーを htpasswd から消す
+  community.general.htpasswd:
+    path: "{{ __radicale_htpasswd_path }}"
+    name: "{{ item }}"
+    state: absent
+    owner: root
+    group: "{{ __radicale_group }}"
+    mode: "0640"
+  loop: "{{ radicale_users_absent }}"
+
+- name: パスワードファイルが無いユーザーを削除する
+  when: radicale_users_exclusive | bool
+  block:
+    - name: ユーザーファイルの有無を調べる
+      ansible.builtin.stat:
+        path: "{{ __radicale_htpasswd_path }}"
+      register: radicale_htpasswd_stat
+
+    - name: ユーザーファイルを読む
+      ansible.builtin.slurp:
+        src: "{{ __radicale_htpasswd_path }}"
+      register: radicale_htpasswd_content
+      when: radicale_htpasswd_stat.stat.exists
+
+    - name: パスワードファイルが無いユーザーを htpasswd から消す
+      community.general.htpasswd:
+        path: "{{ __radicale_htpasswd_path }}"
+        name: "{{ item }}"
+        state: absent
+        owner: root
+        group: "{{ __radicale_group }}"
+        mode: "0640"
+      loop: >-
+        {{ (radicale_htpasswd_content.content | b64decode).splitlines()
+           | select('search', ':') | map('regex_replace', ':.*$', '') | list
+           | difference(__radicale_loaded_users | map(attribute='name') | list) }}
+      when: radicale_htpasswd_stat.stat.exists

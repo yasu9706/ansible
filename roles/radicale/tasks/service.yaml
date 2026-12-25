@@ -1,0 +1,10 @@
+---
+- name: サービスを有効化して起動する
+  ansible.builtin.systemd:
+    name: "{{ __radicale_service_name }}"
+    enabled: true
+    state: started
+  when: radicale_service_manage | bool
+
+- name: 保留中の再起動をここで実行する
+  ansible.builtin.meta: flush_handlers
