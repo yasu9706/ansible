@@ -1,0 +1,70 @@
+---
+- name: 自己署名の鍵と証明書を用意する
+  when: radicale_tls_mode == 'selfsigned'
+  block:
+    - name: TLS 用ディレクトリを作る
+      ansible.builtin.file:
+        path: "{{ radicale_tls_dir }}"
+        state: directory
+        owner: root
+        group: "{{ __radicale_group }}"
+        mode: "0750"
+
+    - name: 秘密鍵を作る（既存の鍵が条件に合えば作り直さない）
+      community.crypto.openssl_privatekey:
+        path: "{{ radicale_tls_key_path }}"
+        type: ECC
+        curve: "{{ radicale_tls_curve }}"
+        owner: root
+        group: "{{ __radicale_group }}"
+        mode: "0640"
+      notify: Restart radicale
+
+    - name: 証明書署名要求を作る（ファイルには書かない）
+      community.crypto.openssl_csr_pipe:
+        privatekey_path: "{{ radicale_tls_key_path }}"
+        common_name: "{{ radicale_server_name }}"
+        subject_alt_name: "{{ radicale_tls_subject_alt_names }}"
+        basic_constraints:
+          - "CA:FALSE"
+        key_usage:
+          - digitalSignature
+        extended_key_usage:
+          - serverAuth
+      register: radicale_csr
+      changed_when: false
+      # ファイルに書かないので check モードでも実行する。
+      # community.crypto 2.x は check モードだと CSR を返さないため
+      check_mode: false
+
+    - name: 自己署名証明書を作る（内容が合っていれば作り直さない）
+      community.crypto.x509_certificate:
+        path: "{{ radicale_tls_cert_path }}"
+        csr_content: "{{ radicale_csr.csr }}"
+        privatekey_path: "{{ radicale_tls_key_path }}"
+        provider: selfsigned
+        selfsigned_not_after: "+{{ radicale_tls_valid_days }}d"
+        owner: root
+        group: "{{ __radicale_group }}"
+        mode: "0644"
+      notify: Restart radicale
+
+- name: 既存の鍵と証明書があることを確認する
+  when: radicale_tls_mode == 'existing'
+  block:
+    - name: 鍵と証明書の存在を調べる
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ radicale_tls_cert_path }}"
+        - "{{ radicale_tls_key_path }}"
+      register: radicale_tls_files
+
+    - name: 鍵と証明書が無ければ止める
+      ansible.builtin.assert:
+        that:
+          - radicale_tls_files.results | selectattr('stat.exists') | list | length == 2
+        fail_msg: >-
+          radicale_tls_mode=existing ですが {{ radicale_tls_cert_path }} か
+          {{ radicale_tls_key_path }} がありません
+        quiet: true

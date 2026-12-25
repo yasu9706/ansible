@@ -1,0 +1,9 @@
+---
+- name: 設定ファイルを配置する
+  ansible.builtin.template:
+    src: config.j2
+    dest: "{{ __radicale_config_path }}"
+    owner: root
+    group: "{{ __radicale_group }}"
+    mode: "0640"
+  notify: Restart radicale

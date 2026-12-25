@@ -1,0 +1,11 @@
+---
+- name: Radicale サーバーを構成する
+  hosts: radicale
+  become: true
+  # ログインユーザーとパスワードは encrypted_files/radicale/<ホスト名>/<ユーザー名> から読む
+  tasks:
+    - name: 前提条件を確認する
+      ansible.builtin.include_role:
+        name: radicale
+        tasks_from: main.yaml
+

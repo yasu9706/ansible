@@ -1,0 +1,16 @@
+---
+galaxy_info:
+  role_name: radicale
+  author: yasu
+  description: Debian 13 に Radicale（CalDAV/CardDAV サーバー）を入れ、htpasswd 認証と自己署名 TLS で構成する
+  license: MIT
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+  galaxy_tags:
+    - caldav
+    - carddav
+    - radicale
+dependencies: []

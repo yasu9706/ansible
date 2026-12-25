@@ -1,0 +1,23 @@
+---
+# ロールをまとめて適用するときの順序（Molecule の converge などで使う）。
+# プレイブックからは、各タスクファイルを include_role の tasks_from で個別に読み込む。
+- name: 前提条件を確認し、パスワードファイルを読み込む
+  ansible.builtin.import_tasks: assert.yaml
+
+- name: パッケージを入れ、保存先の権限を整える
+  ansible.builtin.import_tasks: install.yaml
+
+- name: TLS の鍵と証明書を用意する
+  ansible.builtin.import_tasks: tls.yaml
+
+- name: ログインユーザー（htpasswd）を管理する
+  ansible.builtin.import_tasks: users.yaml
+
+- name: 設定ファイルを配置する
+  ansible.builtin.import_tasks: config.yaml
+
+- name: サービスを有効化・起動する
+  ansible.builtin.import_tasks: service.yaml
+
+- name: 応答を確認する
+  ansible.builtin.import_tasks: verify.yaml

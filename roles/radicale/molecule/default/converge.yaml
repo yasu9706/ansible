@@ -1,0 +1,13 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    radicale_server_name: localhost
+    # テスト用のパスワードファイルは暗号化していない
+    radicale_encrypted_users_dir: "{{ playbook_dir }}/users"
+    radicale_require_encrypted_users: false
+  tasks:
+    - name: Radicale ロールを適用する
+      ansible.builtin.include_role:
+        name: radicale

@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+# Radicale の設定。手で編集しても次回の実行で上書きされる。
+# 追加の設定は radicale_config_extra で渡す。
+{% for section, options in __radicale_config | dictsort %}
+
+[{{ section }}]
+{% for key, value in options | dictsort %}
+{{ key }} = {{ value }}
+{% endfor %}
+{% endfor %}

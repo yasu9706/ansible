@@ -1,0 +1,73 @@
+---
+# 上書きを想定する変数
+
+# ユーザーごとのパスワードファイルを置くディレクトリ（制御ノード上のパス）。
+# この下の <inventory_hostname>/<ユーザー名> に、パスワードだけを書いて
+# ansible-vault で暗号化したファイルを置く。ファイル名がユーザー名になり、
+# 復号した中身がそのユーザーのパスワードになる。
+# 例: ~/ansible/encrypted_files/radicale/cal.home.arpa/radicale
+# 相対パスはプレイブックのあるディレクトリからの位置とみなす。
+radicale_encrypted_users_dir: "{{ playbook_dir }}/encrypted_files/radicale"
+
+# true のとき、暗号化されていないパスワードファイルがあれば止める
+radicale_require_encrypted_users: true
+
+# htpasswd ファイルから削除するユーザー名のリスト
+radicale_users_absent: []
+
+# true にすると、パスワードファイルが無いユーザーを htpasswd ファイルから削除する
+radicale_users_exclusive: false
+
+# 待ち受けアドレスのリスト（[server] hosts）
+radicale_listen_hosts:
+  - "0.0.0.0:5232"
+
+# クライアントが接続に使うホスト名。自己署名証明書の CN と SAN に入る。
+# 既定はインベントリのホスト名なので、インベントリには
+# クライアントが使う名前（例: cal.home.arpa）で登録する
+radicale_server_name: "{{ inventory_hostname }}"
+
+# TLS の扱い
+#   selfsigned: 自己署名の鍵と証明書を作成・維持する
+#   existing:   すでに置いてある鍵と証明書を使う（作成しない）
+#   none:       TLS を使わない（HTTP）
+radicale_tls_mode: selfsigned
+radicale_tls_dir: /etc/radicale/ssl
+radicale_tls_cert_path: "{{ radicale_tls_dir }}/cert.pem"
+radicale_tls_key_path: "{{ radicale_tls_dir }}/key.pem"
+radicale_tls_subject_alt_names:
+  - "DNS:{{ radicale_server_name }}"
+radicale_tls_valid_days: 3650
+radicale_tls_curve: secp256r1
+
+# データの保存先（[storage] filesystem_folder）
+radicale_storage_folder: /var/lib/radicale/collections
+
+# 権限の型（[rights] type）: owner_only / owner_write / authenticated / from_file
+radicale_rights_type: owner_only
+
+# Web 管理画面（[web] type）: internal / none
+radicale_web_type: internal
+
+# ログイン失敗時の待ち時間（秒）
+radicale_auth_delay: 1
+
+# ログレベル（[logging] level）: debug / info / warning / error / critical
+radicale_log_level: info
+
+# 上記以外の設定を足す・上書きするときの辞書。{セクション: {キー: 値}}
+# 例:
+# radicale_config_extra:
+#   storage:
+#     max_sync_token_age: 2592000
+radicale_config_extra: {}
+
+# サービスの有効化・起動・再起動を行うか
+radicale_service_manage: true
+
+# 最後に Web 管理画面へ HTTP(S) で接続して応答を確認するか
+radicale_verify: true
+radicale_verify_url: "{{ 'http' if radicale_tls_mode == 'none' else 'https' }}://127.0.0.1:5232/.web/"
+
+# OS の確認を省略する（テスト用。通常は false のまま）
+radicale_skip_os_check: false

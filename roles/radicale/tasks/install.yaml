@@ -1,0 +1,42 @@
+---
+- name: 入っているパッケージを調べる
+  ansible.builtin.package_facts:
+    manager: apt
+
+- name: Check モードで Radicale が未導入なら、以降を確認できない旨を表示する
+  ansible.builtin.debug:
+    msg: >-
+      Radicale がまだ入っていないため、check モードではこれ以降のタスクを確認できません。
+      このホストの処理をここで終えます（実際の実行では最後まで進みます）
+  when:
+    - ansible_check_mode
+    - "'radicale' not in ansible_facts.packages"
+
+- name: Check モードで Radicale が未導入なら、このホストの処理を終える
+  ansible.builtin.meta: end_host
+  when:
+    - ansible_check_mode
+    - "'radicale' not in ansible_facts.packages"
+
+- name: Radicale と関連パッケージを入れる
+  ansible.builtin.apt:
+    name: "{{ __radicale_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: 保存先ディレクトリを radicale 所有で用意する
+  ansible.builtin.file:
+    path: "{{ radicale_storage_folder }}"
+    state: directory
+    owner: "{{ __radicale_user }}"
+    group: "{{ __radicale_group }}"
+    mode: "0750"
+
+- name: 保存先の中身の所有者を radicale にそろえる
+  ansible.builtin.file:
+    path: "{{ radicale_storage_folder }}"
+    state: directory
+    recurse: true
+    owner: "{{ __radicale_user }}"
+    group: "{{ __radicale_group }}"

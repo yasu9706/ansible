@@ -1,0 +1,82 @@
+---
+- name: 対象 OS が Debian 13 であることを確認する
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] == __radicale_supported_distribution
+      - ansible_facts['distribution_major_version'] in __radicale_supported_major_versions
+    fail_msg: >-
+      このロールは {{ __radicale_supported_distribution }}
+      {{ __radicale_supported_major_versions | join('/') }} 向けです
+      （検出: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_major_version'] }}）
+    quiet: true
+  when: not radicale_skip_os_check | bool
+
+- name: TLS モード（radicale_tls_mode）の値を確認する
+  ansible.builtin.assert:
+    that:
+      - radicale_tls_mode in ['selfsigned', 'existing', 'none']
+    fail_msg: "radicale_tls_mode は selfsigned / existing / none のいずれかです（指定値: {{ radicale_tls_mode }}）"
+    quiet: true
+
+- name: ユーザーごとのパスワードファイルを探す
+  ansible.builtin.set_fact:
+    __radicale_user_files: "{{ query('ansible.builtin.fileglob', __radicale_encrypted_users_path ~ '/*') | sort }}"
+
+- name: パスワードファイルが1つ以上あることを確認する
+  ansible.builtin.assert:
+    that:
+      - __radicale_user_files | length > 0
+    fail_msg: >-
+      {{ __radicale_encrypted_users_path }} にパスワードファイルがありません。
+      ansible-vault create {{ __radicale_encrypted_users_path }}/<ユーザー名>
+      で、パスワードだけを書いたファイルを作ってください
+    quiet: true
+
+- name: ファイル名（ユーザー名）に使えない文字が無いことを確認する
+  ansible.builtin.assert:
+    that:
+      - item | basename is match('^[A-Za-z0-9._-]+$')
+    fail_msg: "ユーザー名に使えるのは英数字と . _ - だけです（ファイル: {{ item }}）"
+    quiet: true
+  loop: "{{ __radicale_user_files }}"
+  loop_control:
+    label: "{{ item | basename }}"
+
+- name: パスワードファイルが暗号化されていることを確認する
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.pipe', 'head -c 14 ' ~ (item | quote)) == '$ANSIBLE_VAULT'
+    fail_msg: >-
+      {{ item }} が暗号化されていません。
+      ansible-vault encrypt {{ item }} で暗号化してください
+    quiet: true
+  loop: "{{ __radicale_user_files }}"
+  loop_control:
+    label: "{{ item | basename }}"
+  when: radicale_require_encrypted_users | bool
+
+- name: パスワードファイルを復号でき、中身が空でないことを確認する
+  # 結果にはファイル名と判定式だけが出て、パスワードは出ない。
+  # 復号できないとき（Vault のパスワードの渡し忘れなど）もここで理由が表示される
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.file', item) | length > 0
+    fail_msg: "{{ item }} の中身（パスワード）が空です"
+    quiet: true
+  loop: "{{ __radicale_user_files }}"
+  loop_control:
+    label: "{{ item | basename }}"
+
+- name: 読み込むユーザーの一覧を空にする
+  ansible.builtin.set_fact:
+    __radicale_loaded_users: []
+
+- name: パスワードファイルを復号してユーザーの一覧を作る
+  ansible.builtin.set_fact:
+    __radicale_loaded_users: >-
+      {{ __radicale_loaded_users + [{'name': item | basename,
+                                     'password': lookup('ansible.builtin.file', item)}] }}
+  loop: "{{ __radicale_user_files }}"
+  loop_control:
+    label: "{{ item | basename }}"
+  no_log: true
